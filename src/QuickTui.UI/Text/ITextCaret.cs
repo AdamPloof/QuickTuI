@@ -15,77 +15,77 @@ public interface ITextCaret {
     /// </summary>
     /// <param name="position"></param>
     /// <param name="content"></param>
-    public void MoveTo(TextPosition position, ITextContent content);
+    public TextPosition MoveTo(TextPosition position, ITextContent content);
 
     /// <summary>
     /// Move one character left
     /// </summary>
     /// <param name="content"></param>
-    public void MoveLeft(ITextContent content);
+    public TextPosition MoveLeft(ITextContent content);
 
     /// <summary>
     /// Move one character right
     /// </summary>
     /// <param name="content"></param>
-    public void MoveRight(ITextContent content);
+    public TextPosition MoveRight(ITextContent content);
 
     /// <summary>
     /// Move up one line, preferred column or fallback to line end.
     /// </summary>
     /// <param name="content"></param>
-    public void MoveUp(ITextContent content);
+    public TextPosition MoveUp(ITextContent content);
 
     /// <summary>
     /// Move down one line, preferred column or fallback to line end.
     /// </summary>
     /// <param name="content"></param>
-    public void MoveDown(ITextContent content);
+    public TextPosition MoveDown(ITextContent content);
 
     /// <summary>
     /// Move on number of lines visible on page up from current position
     /// </summary>
     /// <param name="content"></param>
-    public void MovePageUp(ITextContent content);
+    public TextPosition MovePageUp(ITextContent content);
 
     /// <summary>
     /// Move on number of lines visible on page down from current position
     /// </summary>
     /// <param name="content"></param>
-    public void MovePageDown(ITextContent content);
+    public TextPosition MovePageDown(ITextContent content);
 
     /// <summary>
     /// Move to end of current word or end of next word if already at end of word.
     /// </summary>
     /// <param name="content"></param>
-    public void MoveNextWord(ITextContent content);
+    public TextPosition MoveNextWord(ITextContent content);
 
     /// <summary>
     /// Move to start of current word or start of previous word if already at start of word.
     /// </summary>
     /// <param name="content"></param>
-    public void MovePreviousWord(ITextContent content);
+    public TextPosition MovePreviousWord(ITextContent content);
 
     /// <summary>
     /// Move to the first column of the current line
     /// </summary>
     /// <param name="content"></param>
-    public void MoveToLineStart(ITextContent content);
+    public TextPosition MoveToLineStart(ITextContent content);
 
     /// <summary>
     /// Move to the last column of the current line
     /// </summary>
     /// <param name="content"></param>
-    public void MoveToLineEnd(ITextContent content);
+    public TextPosition MoveToLineEnd(ITextContent content);
 
     /// <summary>
     /// Move to the first line, first column
     /// </summary>
     /// <param name="content"></param>
-    public void MoveToStart(ITextContent content);
+    public TextPosition MoveToStart(ITextContent content);
 
     /// <summary>
     /// Move to the last line, last column
     /// </summary>
     /// <param name="content"></param>
-    public void MoveToEnd(ITextContent content);
+    public TextPosition MoveToEnd(ITextContent content);
 }

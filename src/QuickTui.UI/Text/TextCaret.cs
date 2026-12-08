@@ -119,15 +119,14 @@ public class TextCaret : ITextCaret {
     }
 
     /// <inheritdoc/>
-    public void MoveTo(TextPosition position, ITextContent content) {
+    public TextPosition MoveTo(TextPosition position, ITextContent content) {
         if (position.Line >= content.LineCount()) {
-            MoveToEnd(content);
-            return;
+            return MoveToEnd(content);
+            
         }
 
         if (position.Line < 0) {
-            MoveToStart(content);
-            return;
+            return MoveToStart(content);
         }
 
         int lastCol = content.LineLength(position.Line);
@@ -141,22 +140,28 @@ public class TextCaret : ITextCaret {
             Position = position;
             _requestedColumn = Position.Column;
         }
+
+        return Position;
     }
 
     /// <inheritdoc/>
-    public void MoveLeft(ITextContent content) {
+    public TextPosition MoveLeft(ITextContent content) {
         Position = content.PositionDelta(Position, -1);
         _requestedColumn = Position.Column;
+
+        return Position;
     }
 
     /// <inheritdoc/>
-    public void MoveRight(ITextContent content) {
+    public TextPosition MoveRight(ITextContent content) {
         Position = content.PositionDelta(Position, 1);
         _requestedColumn = Position.Column;
+
+        return Position;
     }
 
     /// <inheritdoc/>
-    public void MoveUp(ITextContent content) {
+    public TextPosition MoveUp(ITextContent content) {
         int nextLine = Position.Line + 1;
         if (nextLine < content.LineCount()) {
             int nextLineLength = content.LineLength(nextLine);
@@ -165,10 +170,12 @@ public class TextCaret : ITextCaret {
                 _requestedColumn <= nextLineLength ? _requestedColumn : nextLineLength
             );
         }
+
+        return Position;
     }
 
     /// <inheritdoc/>
-    public void MoveDown(ITextContent content) {
+    public TextPosition MoveDown(ITextContent content) {
         int prevLine = Position.Line - 1;
         if (prevLine >= 0) {
             int prevLineLength = content.LineLength(prevLine);
@@ -177,62 +184,76 @@ public class TextCaret : ITextCaret {
                 _requestedColumn <= prevLineLength ? _requestedColumn : prevLineLength
             );
         }
+
+        return Position;
     }
 
     /// <inheritdoc/>
-    public void MovePageUp(ITextContent content) {
+    public TextPosition MovePageUp(ITextContent content) {
         // TODO: implement me once we have content window
-        MoveUp(content);
+        return MoveUp(content);
     }
 
     /// <inheritdoc/>
-    public void MovePageDown(ITextContent content) {
+    public TextPosition MovePageDown(ITextContent content) {
         // TODO: implement me once we have content window
-        MoveDown(content);
+        return MoveDown(content);
     }
 
     /// <inheritdoc/>
-    public void MoveNextWord(ITextContent content) {
+    public TextPosition MoveNextWord(ITextContent content) {
         Position = WordBoundryScanner.Next(content, Position);
         _requestedColumn = Position.Column;
+
+        return Position;
     }
 
     /// <inheritdoc/>
-    public void MovePreviousWord(ITextContent content) {
+    public TextPosition MovePreviousWord(ITextContent content) {
         Position = WordBoundryScanner.Previous(content, Position);
         _requestedColumn = Position.Column;
+
+        return Position;
     }
 
     /// <inheritdoc/>
-    public void MoveToLineStart(ITextContent content) {
+    public TextPosition MoveToLineStart(ITextContent content) {
         Position = new TextPosition(
             Position.Line,
             0
         );
         _requestedColumn = 0;
+
+        return Position;
     }
 
     /// <inheritdoc/>
-    public void MoveToLineEnd(ITextContent content) {
+    public TextPosition MoveToLineEnd(ITextContent content) {
         int lastCol = content.LineLength(Position.Line);
         Position = new TextPosition(
             Position.Line,
             lastCol
         );
         _requestedColumn = lastCol;
+
+        return Position;
     }
 
     /// <inheritdoc/>
-    public void MoveToStart(ITextContent _) {
+    public TextPosition MoveToStart(ITextContent _) {
         Position = new TextPosition(0, 0);
         _requestedColumn = 0;
+
+        return Position;
     }
 
     /// <inheritdoc/>
-    public void MoveToEnd(ITextContent content) {
+    public TextPosition MoveToEnd(ITextContent content) {
         int lastLine = content.LineCount() - 1;
         int lastCol = content.LineLength(lastLine);
         Position = new TextPosition(lastLine, lastCol);
         _requestedColumn = lastCol;
+
+        return Position;
     }
 }

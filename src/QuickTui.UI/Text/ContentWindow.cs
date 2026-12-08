@@ -64,13 +64,64 @@ public class ContentWindow : IContentWindow {
         );
     }
 
-    /// <inheritdoc/>
-    public void HandleCaretMove(ITextCaret caret, ITextContent content) {
+    /// <summary>
+    /// Update the window's position in the content so that the caret remains visible.
+    /// </summary>
+    /// <remarks>
+    /// The general idea here is to move the window's origin the minimum amount required so
+    /// that the cursor remains visible.
+    /// </remarks>
+    /// <param name="position"></param>
+    /// <param name="content"></param>
+    public void HandleCaretMove(TextPosition position, ITextContent content) {
+        if (CaretIsVisible(position)) {
+            return;
+        }
 
+        int newLine;
+        if (position.Line < _origin.Line) {
+            // Line not visibible, moved down
+            newLine = position.Line;
+        } else if (position.Line > (_origin.Line + _height - 1)) {
+            // Line not visibible, moved up
+            newLine = position.Line - _height + 1;
+        } else {
+            // Line still visible
+            newLine = _origin.Line;
+        }
+
+        int newColumn;
+        if (position.Column < _origin.Column) {
+            // Column not visible, moved left
+            newColumn = position.Column;
+        } else if (position.Column > (_origin.Column + _width - 1)) {
+            // Column not visible, moved right
+            newColumn = position.Column - _width + 1;
+        } else {
+            // Column still visible
+            newColumn = _origin.Column;
+        }
+
+        _origin = new TextPosition(
+            newLine,
+            newColumn
+        );
     }
 
     /// <inheritdoc/>
     public void HandleResize(int width, int height) {
 
+    }
+
+    private bool CaretIsVisible(TextPosition position) {
+        if (position.Line < _origin.Line || position.Line > (_origin.Line + _height - 1)) {
+            return false;
+        }
+
+        if (position.Column < _origin.Column || position.Column > (_origin.Column + _width - 1)) {
+            return false;
+        }
+
+        return true;
     }
 }

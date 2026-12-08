@@ -10,11 +10,14 @@ namespace QuickTui.UI.Text;
 public class TextEditor : ITextEditor {
     private ITextContent _content;
     private ITextCaret _caret;
+    private IContentWindow _window;
 
-    public TextEditor(ITextContent content, ITextCaret caret) {
+    public TextEditor(ITextContent content, ITextCaret caret, IContentWindow window) {
         _content = content;
         _caret = caret;
+        _window = window;
 
+        // TODO: rather than assert, why not just insert a blank line?
         Debug.Assert(_content.LineCount() > 0, "Expected TextContent to contain at least one line");
     }
 
@@ -32,6 +35,7 @@ public class TextEditor : ITextEditor {
     }
 
     public void HandleInput(UiEvent uiEvent) {
+        TextPosition prevPosition = _caret.Position;
         TextPosition newPosition = uiEvent switch {
             TextInputEvent e => _content.Insert(e.Text, _caret.Position),
             KeyEvent e => HandleKeyEvent(e),
@@ -42,6 +46,10 @@ public class TextEditor : ITextEditor {
 
         if (newPosition != _caret.Position) {
             _caret.MoveTo(newPosition, _content);
+        }
+
+        if (prevPosition != _caret.Position) {
+            _window.HandleCaretMove(_caret.Position, _content);
         }
     }
 
@@ -61,45 +69,45 @@ public class TextEditor : ITextEditor {
                 break;
             case ConsoleKey.LeftArrow:
                 if (keyEvent.Modifiers.HasFlag(ConsoleModifiers.Alt)) {
-                    _caret.MovePreviousWord(_content);
+                    newPosition = _caret.MovePreviousWord(_content);
                 } else {
-                    _caret.MoveLeft(_content);
+                    newPosition = _caret.MoveLeft(_content);
                 }
                 break;
             case ConsoleKey.RightArrow:
                 if (keyEvent.Modifiers.HasFlag(ConsoleModifiers.Alt)) {
-                    _caret.MoveNextWord(_content);
+                    newPosition = _caret.MoveNextWord(_content);
                 } else {
-                    _caret.MoveRight(_content);
+                    newPosition = _caret.MoveRight(_content);
                 }
                 break;
             case ConsoleKey.DownArrow:
                 // TODO: this is platform specific behavior (mac)
                 if (keyEvent.Modifiers.HasFlag(ConsoleModifiers.Control)) {
-                    _caret.MoveToEnd(_content);
+                    newPosition = _caret.MoveToEnd(_content);
                 } else {
-                    _caret.MoveDown(_content);
+                    newPosition = _caret.MoveDown(_content);
                 }
                 break;
             case ConsoleKey.UpArrow:
                 // TODO: this is platform specific behavior (mac)
                 if (keyEvent.Modifiers.HasFlag(ConsoleModifiers.Control)) {
-                    _caret.MoveToStart(_content);
+                    newPosition = _caret.MoveToStart(_content);
                 } else {
-                    _caret.MoveUp(_content);
+                    newPosition = _caret.MoveUp(_content);
                 }
                 break;
             case ConsoleKey.PageDown:
-                _caret.MovePageDown(_content);
+                newPosition = _caret.MovePageDown(_content);
                 break;
             case ConsoleKey.PageUp:
-                _caret.MovePageUp(_content);
+                newPosition = _caret.MovePageUp(_content);
                 break;
             case ConsoleKey.End:
-                _caret.MoveToLineEnd(_content);
+                newPosition = _caret.MoveToLineEnd(_content);
                 break;
             case ConsoleKey.Home:
-                _caret.MoveToLineStart(_content);
+                newPosition = _caret.MoveToLineStart(_content);
                 break;
             default:
                 throw new NotSupportedException(

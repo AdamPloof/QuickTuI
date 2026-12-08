@@ -31,12 +31,11 @@ public interface IContentWindow {
     public TextPosition GetRelativePosition(ITextCaret caret);
 
     /// <summary>
-    /// Update the window's position in the content when the caret's position
-    /// is updated.
+    /// Update the window's position in the content so that the caret remains visible.
     /// </summary>
-    /// <param name="caret"></param>
+    /// <param name="newPosition"></param>
     /// <param name="content"></param>
-    public void HandleCaretMove(ITextCaret caret, ITextContent content);
+    public void HandleCaretMove(TextPosition position, ITextContent content);
 
     /// <summary>
     /// Update the dimensions of the window on resizing terminal window or the widget.
