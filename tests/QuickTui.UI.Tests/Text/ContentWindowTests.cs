@@ -215,15 +215,15 @@ public class ContentWindowTests {
     public void CaretMoveRightOneColumn() {
         TextContent content = new(baseStr);
         ContentWindow window = new();
-        TextPosition caretPosition = new TextPosition(1, 11);
+        TextPosition caretPosition = new TextPosition(0, 11);
         window.SetDimensions(10, 3);
-        window.SetOrigin(new TextPosition(1, 0));
+        window.SetOrigin(new TextPosition(0, 0));
         window.HandleCaretMove(caretPosition, content);
 
         string expectedContent = """
+            bcdefghijk
             rstuvwxyz
             BCDEFGHIJK
-            RSTUVWXYZ
             """;
         Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 10, 3);
         TextCaret caret = new(caretPosition);
@@ -351,7 +351,7 @@ public class ContentWindowTests {
             DEFGH
             TUVWX
             """;
-        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 10, 3);
+        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 5, 3);
         TextCaret caret = new(caretPosition);
 
         Assert.Equal(new TextPosition(2, 5), window.GetRelativePosition(caret));
@@ -378,7 +378,7 @@ public class ContentWindowTests {
             rstuv
             BCDEF
             """;
-        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 10, 3);
+        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 5, 3);
         TextCaret caret = new(caretPosition);
 
         Assert.Equal(new TextPosition(0, 0), window.GetRelativePosition(caret));
@@ -388,7 +388,6 @@ public class ContentWindowTests {
 
     [Fact]
     public void CaretPreventsMovePastEndUp() {
-        // TODO: maybe this should snap to the content size rather than not doing anything.
         TextContent content = new(baseStr);
         ContentWindow window = new();
         TextPosition caretPosition = new TextPosition(100, 0);
@@ -397,13 +396,13 @@ public class ContentWindowTests {
         window.HandleCaretMove(caretPosition, content);
 
         string expectedContent = """
-            abcdefghij
-            qrstuvwxyz
             ABCDEFGHIJ
+            QRSTUVWXYZ
+            0123456789
             """;
         Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 10, 3);
-        TextPosition expectedPosition = new TextPosition(0, 10);
-        TextCaret caret = new(new TextPosition(0, 10));
+        TextPosition expectedPosition = new TextPosition(2, 0);
+        TextCaret caret = new(new TextPosition(4, 0));
 
         Assert.Equal(expectedPosition, window.GetRelativePosition(caret));
         Assert.Equal(expectedBuffer, window.ContentBuffer(content));
@@ -411,22 +410,21 @@ public class ContentWindowTests {
 
     [Fact]
     public void CaretPreventsMovePastEndRight() {
-        // TODO: maybe this should snap to the content size rather than not doing anything.
         TextContent content = new(baseStr);
         ContentWindow window = new();
         TextPosition caretPosition = new TextPosition(0, 100);
-        window.SetDimensions(10, 3);
+        window.SetDimensions(5, 3);
         window.SetOrigin(new TextPosition(0, 0));
         window.HandleCaretMove(caretPosition, content);
 
         string expectedContent = """
-            abcdefghij
-            qrstuvwxyz
-            ABCDEFGHIJ
+            lmnop
+            
+            LMNOP
             """;
-        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 10, 3);
-        TextPosition expectedPosition = new TextPosition(0, 10);
-        TextCaret caret = new(new TextPosition(0, 10));
+        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 5, 3);
+        TextPosition expectedPosition = new TextPosition(0, 5);
+        TextCaret caret = new(new TextPosition(0, 16));
 
         Assert.Equal(expectedPosition, window.GetRelativePosition(caret));
         Assert.Equal(expectedBuffer, window.ContentBuffer(content));
@@ -434,22 +432,21 @@ public class ContentWindowTests {
 
     [Fact]
     public void CaretPreventsMovePastEndDiagonal() {
-        // TODO: maybe this should snap to the content size rather than not doing anything.
         TextContent content = new(baseStr);
         ContentWindow window = new();
         TextPosition caretPosition = new TextPosition(100, 100);
-        window.SetDimensions(10, 3);
+        window.SetDimensions(5, 3);
         window.SetOrigin(new TextPosition(0, 0));
         window.HandleCaretMove(caretPosition, content);
 
         string expectedContent = """
-            abcdefghij
-            qrstuvwxyz
-            ABCDEFGHIJ
+            FGHIJ
+            VWXYZ
+            56789
             """;
-        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 10, 3);
-        TextPosition expectedPosition = new TextPosition(0, 10);
-        TextCaret caret = new(new TextPosition(0, 10));
+        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 5, 3);
+        TextPosition expectedPosition = new TextPosition(2, 5);
+        TextCaret caret = new(new TextPosition(4, 10));
 
         Assert.Equal(expectedPosition, window.GetRelativePosition(caret));
         Assert.Equal(expectedBuffer, window.ContentBuffer(content));

@@ -1,4 +1,5 @@
 using System;
+using QuickTui.UI.Helpers;
 
 namespace QuickTui.UI.Text;
 
@@ -74,29 +75,35 @@ public class ContentWindow : IContentWindow {
     /// <param name="position"></param>
     /// <param name="content"></param>
     public void HandleCaretMove(TextPosition position, ITextContent content) {
-        if (CaretIsVisible(position)) {
+        int clampedLine = Numeric.Clamp(position.Line, 0, content.LineCount() - 1);
+        TextPosition clampedPos = new TextPosition(
+            clampedLine,
+            Numeric.Clamp(position.Column, 0, content.LineLength(clampedLine))
+        );
+
+        if (CaretIsVisible(clampedPos)) {
             return;
         }
 
         int newLine;
-        if (position.Line < _origin.Line) {
+        if (clampedPos.Line < _origin.Line) {
             // Line not visibible, moved down
-            newLine = position.Line;
-        } else if (position.Line > (_origin.Line + _height - 1)) {
+            newLine = clampedPos.Line;
+        } else if (clampedPos.Line > (_origin.Line + _height - 1)) {
             // Line not visibible, moved up
-            newLine = position.Line - _height + 1;
+            newLine = clampedPos.Line - _height + 1;
         } else {
             // Line still visible
             newLine = _origin.Line;
         }
 
         int newColumn;
-        if (position.Column < _origin.Column) {
+        if (clampedPos.Column < _origin.Column) {
             // Column not visible, moved left
-            newColumn = position.Column;
-        } else if (position.Column > (_origin.Column + _width - 1)) {
+            newColumn = clampedPos.Column;
+        } else if (clampedPos.Column > (_origin.Column + _width)) {
             // Column not visible, moved right
-            newColumn = position.Column - _width + 1;
+            newColumn = clampedPos.Column - _width;
         } else {
             // Column still visible
             newColumn = _origin.Column;
