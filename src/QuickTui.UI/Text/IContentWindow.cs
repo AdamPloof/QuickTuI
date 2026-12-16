@@ -40,7 +40,10 @@ public interface IContentWindow {
     /// <summary>
     /// Update the dimensions of the window on resizing terminal window or the widget.
     /// </summary>
+    /// <remarks>
+    /// Ensures that the cursor is still visible after the content window is resized.
+    /// <remarks>
     /// <param name="width"></param>
     /// <param name="height"></param>
-    public void HandleResize(int width, int height);
+    public void HandleResize(int width, int height, TextPosition position, ITextContent content);
 }

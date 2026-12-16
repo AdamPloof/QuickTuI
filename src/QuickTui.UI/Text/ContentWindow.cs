@@ -17,6 +17,10 @@ public class ContentWindow : IContentWindow {
 
     /// <inheritdoc/>
     public IContentWindow SetDimensions(int width, int height) {
+        // TODO: if the window resizes and the caret is no longer visible, then the origin
+        // needs to move. My current thinking is to add back a HandleResize method that takes in
+        // width, height, caret position and content. This would set the dimensions and call
+        // HandleCaretMove to adjust the origin as needed.
         _width = width;
         _height = height;
 
@@ -115,9 +119,10 @@ public class ContentWindow : IContentWindow {
         );
     }
 
-    /// <inheritdoc/>
-    public void HandleResize(int width, int height) {
-
+    public void HandleResize(int width, int height, TextPosition position, ITextContent content) {
+        _width = width;
+        _height = height;
+        HandleCaretMove(position, content);
     }
 
     private bool CaretIsVisible(TextPosition position) {

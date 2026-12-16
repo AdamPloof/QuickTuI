@@ -360,12 +360,6 @@ public class ContentWindowTests {
 
     [Fact]
     public void CaretMoveDiagonalLeft() {
-        // abcdefghijklmnop
-        // qrstuvwxyz
-        // ABCDEFGHIJKLMNOP
-        // QRSTUVWXYZ
-        // 0123456789
-
         TextContent content = new(baseStr);
         ContentWindow window = new();
         TextPosition caretPosition = new TextPosition(0, 1);
@@ -383,7 +377,6 @@ public class ContentWindowTests {
 
         Assert.Equal(new TextPosition(0, 0), window.GetRelativePosition(caret));
         Assert.Equal(expectedBuffer, window.ContentBuffer(content));
-
     }
 
     [Fact]
@@ -449,6 +442,109 @@ public class ContentWindowTests {
         TextCaret caret = new(new TextPosition(4, 10));
 
         Assert.Equal(expectedPosition, window.GetRelativePosition(caret));
+        Assert.Equal(expectedBuffer, window.ContentBuffer(content));
+    }
+
+    // Resize tests
+    [Fact]
+    public void ResizeWindowSmallerCaretStillVisible() {
+        TextContent content = new(baseStr);
+        ContentWindow window = new();
+        TextPosition caretPosition = new TextPosition(1, 1);
+        window.SetDimensions(10, 3);
+        window.SetOrigin(new TextPosition(0, 0));
+        window.HandleResize(5, 2, caretPosition, content);
+
+        string expectedContent = """
+            abcde
+            qrstu
+            """;
+        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 5, 2);
+        TextCaret caret = new(caretPosition);
+
+        Assert.Equal(new TextPosition(1, 1), window.GetRelativePosition(caret));
+        Assert.Equal(expectedBuffer, window.ContentBuffer(content));
+    }
+
+    [Fact]
+    public void ResizeWindowLargerCaretStillVisible() {
+        TextContent content = new(baseStr);
+        ContentWindow window = new();
+        TextPosition caretPosition = new TextPosition(1, 1);
+        window.SetDimensions(5, 2);
+        window.SetOrigin(new TextPosition(0, 0));
+        window.HandleResize(10, 3, caretPosition, content);
+
+        string expectedContent = """
+            abcdefghij
+            qrstuvwxyz
+            ABCDEFGHIJ
+            """;
+        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 10, 3);
+        TextCaret caret = new(caretPosition);
+
+        Assert.Equal(new TextPosition(1, 1), window.GetRelativePosition(caret));
+        Assert.Equal(expectedBuffer, window.ContentBuffer(content));
+    }
+
+    [Fact]
+    public void ResizeWindowMoveToCaretRight() {
+        TextContent content = new(baseStr);
+        ContentWindow window = new();
+        TextPosition caretPosition = new TextPosition(1, 8);
+        window.SetDimensions(10, 3);
+        window.SetOrigin(new TextPosition(0, 0));
+        window.HandleResize(5, 2, caretPosition, content);
+
+        string expectedContent = """
+            defgh
+            tuvwx
+            DEFGH
+            """;
+        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 5, 2);
+        TextCaret caret = new(caretPosition);
+
+        Assert.Equal(new TextPosition(1, 5), window.GetRelativePosition(caret));
+        Assert.Equal(expectedBuffer, window.ContentBuffer(content));
+    }
+
+    [Fact]
+    public void ResizeWindowMoveToCaretDown() {
+        TextContent content = new(baseStr);
+        ContentWindow window = new();
+        TextPosition caretPosition = new TextPosition(2, 1);
+        window.SetDimensions(10, 3);
+        window.SetOrigin(new TextPosition(0, 0));
+        window.HandleResize(5, 2, caretPosition, content);
+
+        string expectedContent = """
+            qrstu
+            ABCDE
+            """;
+        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 5, 2);
+        TextCaret caret = new(caretPosition);
+
+        Assert.Equal(new TextPosition(1, 1), window.GetRelativePosition(caret));
+        Assert.Equal(expectedBuffer, window.ContentBuffer(content));
+    }
+
+    [Fact]
+    public void ResizeWindowMoveToCaretDiagonal() {
+        TextContent content = new(baseStr);
+        ContentWindow window = new();
+        TextPosition caretPosition = new TextPosition(2, 8);
+        window.SetDimensions(10, 3);
+        window.SetOrigin(new TextPosition(0, 0));
+        window.HandleResize(5, 2, caretPosition, content);
+
+        string expectedContent = """
+            tuvwx
+            DEFGH
+            """;
+        Cell[] expectedBuffer = TextBuffer.FromString(expectedContent, 5, 2);
+        TextCaret caret = new(caretPosition);
+
+        Assert.Equal(new TextPosition(1, 5), window.GetRelativePosition(caret));
         Assert.Equal(expectedBuffer, window.ContentBuffer(content));
     }
 }
