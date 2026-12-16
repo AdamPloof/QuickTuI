@@ -17,15 +17,13 @@ public class TextEditor : ITextEditor {
         _caret = caret;
         _window = window;
 
-        // TODO: rather than assert, why not just insert a blank line?
-        Debug.Assert(_content.LineCount() > 0, "Expected TextContent to contain at least one line");
+        if (_content.LineCount() == 0) {
+            _content.Lines.Add("");
+        }
     }
 
     public Cell[] ContentBuffer() {
-        string content = _content.ToString();
-
-        // TODO: this is obviously not right. Needs to be width/height of content window.
-        return TextBuffer.FromString(content, _content.Lines[0].Length, _content.Lines.Count);
+        return _window.ContentBuffer(_content);
     }
     
     public Cursor GetCursor() {
@@ -39,6 +37,7 @@ public class TextEditor : ITextEditor {
         TextPosition newPosition = uiEvent switch {
             TextInputEvent e => _content.Insert(e.Text, _caret.Position),
             KeyEvent e => HandleKeyEvent(e),
+            ResizeEvent e => HandleResize(e),
             _ => throw new NotSupportedException(
                 $"Cannot parse event of type {uiEvent.GetType()} to EditorCommand"
             )
@@ -51,12 +50,14 @@ public class TextEditor : ITextEditor {
         if (prevPosition != _caret.Position) {
             _window.HandleCaretMove(_caret.Position, _content);
         }
+
+        uiEvent.MarkHandled();
     }
 
     private TextPosition HandleKeyEvent(KeyEvent keyEvent) {
         // TODO: It be nice if there was a more reliable way to keep TextCaret and TextContent
         //       in sync. Maybe a signal/slot?
-        TextPosition newPosition = _caret.Position;
+        TextPosition newPosition;
         switch (keyEvent.Key) {
             case ConsoleKey.Backspace:
                 newPosition = _content.Backspace(1, _caret.Position);
@@ -113,8 +114,14 @@ public class TextEditor : ITextEditor {
                 throw new NotSupportedException(
                     $"Unsupported KeyEvent cannot be convert to EditorCommand. Key: {keyEvent.Key}"
                 );
-        };
+        }
 
         return newPosition;
+    }
+    
+    private TextPosition HandleResize(ResizeEvent resizeEvent) {
+        _window.HandleResize(resizeEvent.Width, resizeEvent.Height, _caret.Position, _content);
+
+        return _caret.Position;
     }
 }
