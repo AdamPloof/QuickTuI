@@ -1,178 +1,129 @@
 using System;
+using System.Drawing;
 using System.Diagnostics;
+
+using QuickTui.UI.Events;
 
 namespace QuickTui.UI.Text;
 
 /// <inheritdoc/>
 public class TextEditor : ITextEditor {
-    private TextContent _content;
-    private TextPosition _cursorPos;
+    private ITextContent _content;
+    private ITextCaret _caret;
+    private IContentWindow _window;
 
-    /// <summary>
-    /// Track the column to use when navigating vertically through lines.
-    /// </summary>
-    private int _requestedColumn;
+    public TextEditor(ITextContent content, ITextCaret caret, IContentWindow window) {
+        _content = content;
+        _caret = caret;
+        _window = window;
 
-    public TextEditor() {
-        _content = new();
-        _cursorPos = TextPosition.Start;
-        _requestedColumn = 0;
-
-        Debug.Assert(_content.Lines.Count > 0, "Expected TextContent to contain at least one line");
-    }
-
-    /// <inheritdoc/>
-    public void HandleCommand(EditorCommand command) {
-        switch (command) {
-            case InsertText insert:
-                // TODO: handle me
-                break;
-            case Backspace backspace:
-                // TODO: handle me
-                break;
-            case Delete delete:
-                // TODO: handle me
-                break;
-            case InsertLineBreak enter:
-                // TODO: handle me
-                break;
-            case MoveLeft moveLeft:
-                // TODO: handle me
-                break;
-            case MoveRight moveRight:
-                // TODO: handle me
-                break;
-            case MoveDown moveDown:
-                // TODO: handle me
-                break;
-            case MoveUp moveUp:
-                // TODO: handle me
-                break;
-            case MovePageUp movePageUp:
-                // TODO: handle me
-                break;
-            case MovePageDown movePageDown:
-                // TODO: handle me
-                break;
-            case ToggleInsertMode toggleInsertMode:
-                // TODO: handle me
-                break;
-            default:
-                throw new NotImplementedException(
-                    $"No handler available for command: {command.GetType()}"
-                );
+        if (_content.LineCount() == 0) {
+            _content.Lines.Add("");
         }
     }
 
-    public void MoveCursorRight() {
-        if (_content.Lines.Count == 0) {
-            return;
-        }
-
-        if (_cursorPos.Column == _content.Lines[_cursorPos.Line].Length) {
-            if (_cursorPos.Line == _content.Lines.Count - 1) {
-                // Already at end of content
-                return;
-            }
-
-            // Move to first char on next line
-            _cursorPos = new TextPosition(_cursorPos.Line + 1, 0);
-        } else {
-            // Move to next char on current line
-            _cursorPos = new TextPosition(_cursorPos.Line, _cursorPos.Column + 1);
-        }
-
-        _requestedColumn = _cursorPos.Column;
-
-        AssertCursorIsValid();
-    }
-
-    public void MoveCursorLeft() {
-        if (_content.Lines.Count == 0) {
-            return;
-        }
-
-        if (_cursorPos.Column == 0) {
-            if (_cursorPos.Line == 0) {
-                // Already at beginning of content
-                return;
-            }
-
-            // Move to last char on previous line
-            _cursorPos = new TextPosition(
-                _cursorPos.Line - 1,
-                _content.Lines[_cursorPos.Line - 1].Length
-            );
-        } else {
-            // Move to previous char on current line
-            _cursorPos = new TextPosition(_cursorPos.Line, _cursorPos.Column - 1);
-        }
-
-        _requestedColumn = _cursorPos.Column;
-
-        AssertCursorIsValid();
-    }
-
-    public void MoveCursorNextWord() {
-        // TODO: implement me
-        MoveCursorRight();
+    public Cell[] ContentBuffer() {
+        return _window.ContentBuffer(_content);
     }
     
-    public void MoveCursorPrevWord() {
-        // TODO: implement me
-        MoveCursorLeft();
+    public Cursor GetCursor() {
+        TextPosition relativePos = _window.GetRelativePosition(_caret);
+
+        return new Cursor() {
+            Position = new Point(relativePos.Column, relativePos.Line)
+        };
     }
 
-    public void MoveCursorToLineStart() {
-        _cursorPos = new TextPosition(_cursorPos.Line, 0);
-        _requestedColumn = _cursorPos.Column;
+    public void HandleInput(UiEvent uiEvent) {
+        TextPosition prevPosition = _caret.Position;
+        TextPosition newPosition = uiEvent switch {
+            TextInputEvent e => _content.Insert(e.Text, _caret.Position),
+            KeyEvent e => HandleKeyEvent(e),
+            ResizeEvent e => HandleResize(e),
+            _ => throw new NotSupportedException(
+                $"Cannot parse event of type {uiEvent.GetType()} to EditorCommand"
+            )
+        };
+
+        if (newPosition != _caret.Position) {
+            _caret.MoveTo(newPosition, _content);
+        }
+
+        if (prevPosition != _caret.Position) {
+            _window.HandleCaretMove(_caret.Position, _content);
+        }
+
+        uiEvent.MarkHandled();
     }
 
-    public void MoveCursorToLineEnd() {
-        _cursorPos = new TextPosition(
-            _cursorPos.Line,
-            _content.Lines[_cursorPos.Line].Length
-        );
-        _requestedColumn = _cursorPos.Column;
-    }
+    private TextPosition HandleKeyEvent(KeyEvent keyEvent) {
+        // TODO: It be nice if there was a more reliable way to keep TextCaret and TextContent
+        //       in sync. Maybe a signal/slot?
+        TextPosition newPosition;
+        switch (keyEvent.Key) {
+            case ConsoleKey.Backspace:
+                newPosition = _content.Backspace(1, _caret.Position);
+                break;
+            case ConsoleKey.Delete:
+                newPosition = _content.Delete(1, _caret.Position);
+                break;
+            case ConsoleKey.Enter:
+                newPosition = _content.InsertLineBreak(_caret.Position);
+                break;
+            case ConsoleKey.LeftArrow:
+                if (keyEvent.Modifiers.HasFlag(ConsoleModifiers.Alt)) {
+                    newPosition = _caret.MovePreviousWord(_content);
+                } else {
+                    newPosition = _caret.MoveLeft(_content);
+                }
+                break;
+            case ConsoleKey.RightArrow:
+                if (keyEvent.Modifiers.HasFlag(ConsoleModifiers.Alt)) {
+                    newPosition = _caret.MoveNextWord(_content);
+                } else {
+                    newPosition = _caret.MoveRight(_content);
+                }
+                break;
+            case ConsoleKey.DownArrow:
+                // TODO: this is platform specific behavior (mac)
+                if (keyEvent.Modifiers.HasFlag(ConsoleModifiers.Control)) {
+                    newPosition = _caret.MoveToEnd(_content);
+                } else {
+                    newPosition = _caret.MoveDown(_content);
+                }
+                break;
+            case ConsoleKey.UpArrow:
+                // TODO: this is platform specific behavior (mac)
+                if (keyEvent.Modifiers.HasFlag(ConsoleModifiers.Control)) {
+                    newPosition = _caret.MoveToStart(_content);
+                } else {
+                    newPosition = _caret.MoveUp(_content);
+                }
+                break;
+            case ConsoleKey.PageDown:
+                newPosition = _caret.MovePageDown(_content);
+                break;
+            case ConsoleKey.PageUp:
+                newPosition = _caret.MovePageUp(_content);
+                break;
+            case ConsoleKey.End:
+                newPosition = _caret.MoveToLineEnd(_content);
+                break;
+            case ConsoleKey.Home:
+                newPosition = _caret.MoveToLineStart(_content);
+                break;
+            default:
+                throw new NotSupportedException(
+                    $"Unsupported KeyEvent cannot be convert to EditorCommand. Key: {keyEvent.Key}"
+                );
+        }
 
-    public void MoveCursorToContentStart() {
-        _cursorPos = TextPosition.Start;
-        _requestedColumn = _cursorPos.Column;
+        return newPosition;
     }
+    
+    private TextPosition HandleResize(ResizeEvent resizeEvent) {
+        _window.HandleResize(resizeEvent.Width, resizeEvent.Height, _caret.Position, _content);
 
-    public void MoveCursorToContentEnd() {
-        _cursorPos = new TextPosition(
-            _content.Lines.Count - 1,
-            _content.Lines[^1].Length
-        );
-        _requestedColumn = _cursorPos.Column;
-    }
-
-    public void MoveCursorToPreviousLine() {
-        
-    }
-
-    public void MoveCursorToNextLine() {
-        
-    }
-
-    private void AssertCursorIsValid() {
-        Debug.Assert(
-            _cursorPos.Line < 0,
-            "Cursor Line is less than zero"
-        );
-        Debug.Assert(
-            _cursorPos.Line > _content.Lines.Count - 1,
-            "Cursor Line is greater than content lines"
-        );
-        Debug.Assert(
-            _cursorPos.Column < 0,
-            "Cursor Column is less than zero"
-        );
-        Debug.Assert(
-            _cursorPos.Column > _content.Lines[_cursorPos.Line].Length,
-            "Cursor Column is greater than the last column of the line"
-        );
+        return _caret.Position;
     }
 }
