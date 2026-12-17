@@ -27,8 +27,10 @@ public class TextEditor : ITextEditor {
     }
     
     public Cursor GetCursor() {
+        TextPosition relativePos = _window.GetRelativePosition(_caret);
+
         return new Cursor() {
-            Position = new Point(_caret.Position.Column, _caret.Position.Line)
+            Position = new Point(relativePos.Column, relativePos.Line)
         };
     }
 

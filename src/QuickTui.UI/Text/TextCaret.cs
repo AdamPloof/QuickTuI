@@ -43,7 +43,8 @@ public class TextCaret : ITextCaret {
 
             Dictionary<bool, string> state = _states["start"];
             while (true) {
-                char current = content.CharAt(currentPos);
+                int lineLength = content.LineLength(currentPos.Line);
+                char current = currentPos.Column == lineLength ? '\n' : content.CharAt(currentPos);
                 bool trigger = char.IsWhiteSpace(current);
                 string action = state[trigger];
                 switch (action) {
@@ -54,7 +55,7 @@ public class TextCaret : ITextCaret {
                         break;
                 }
 
-                if (currentPos.Column == content.LineLength(currentPos.Line)) {
+                if (currentPos.Column == lineLength) {
                     // end of line
                     if (currentPos.Line == lastLine) {
                         // end of content
@@ -76,10 +77,26 @@ public class TextCaret : ITextCaret {
             TextPosition currentPos = position;
             if (currentPos.Column == 0) {
                 // start of line
-                int lastCol = content.LineLength(currentPos.Line - 1) - 1;
-                currentPos = new TextPosition(currentPos.Line - 1, lastCol);
+                int lastCol = 0;
+                int prevLine = currentPos.Line;
+                while (prevLine > 0) {
+                    // Continue traversing lines until we find the next non-empty line.
+                    prevLine--;
+                    if (content.LineLength(prevLine) > 0) {
+                        lastCol = content.LineLength(prevLine) - 1;
+                        break;
+                    }
+                }
+
+                currentPos = new TextPosition(prevLine, lastCol);
             } else {
                 currentPos = new TextPosition(currentPos.Line, currentPos.Column - 1);
+            }
+
+            if (currentPos == new TextPosition(0, 0)) {
+                // Since we might have traversed all the way to the beginning, double check that
+                // we haven't hit the start of the content.
+                return currentPos;
             }
 
             Dictionary<bool, string> state = _states["start"];
@@ -162,12 +179,12 @@ public class TextCaret : ITextCaret {
 
     /// <inheritdoc/>
     public TextPosition MoveUp(ITextContent content) {
-        int nextLine = Position.Line + 1;
-        if (nextLine < content.LineCount()) {
-            int nextLineLength = content.LineLength(nextLine);
+        int prevLine = Position.Line - 1;
+        if (prevLine >= 0) {
+            int prevLineLength = content.LineLength(prevLine);
             Position = new TextPosition(
-                nextLine,
-                _requestedColumn <= nextLineLength ? _requestedColumn : nextLineLength
+                prevLine,
+                _requestedColumn <= prevLineLength ? _requestedColumn : prevLineLength
             );
         }
 
@@ -176,12 +193,12 @@ public class TextCaret : ITextCaret {
 
     /// <inheritdoc/>
     public TextPosition MoveDown(ITextContent content) {
-        int prevLine = Position.Line - 1;
-        if (prevLine >= 0) {
-            int prevLineLength = content.LineLength(prevLine);
+        int nextLine = Position.Line + 1;
+        if (nextLine < content.LineCount()) {
+            int nextLineLength = content.LineLength(nextLine);
             Position = new TextPosition(
-                prevLine,
-                _requestedColumn <= prevLineLength ? _requestedColumn : prevLineLength
+                nextLine,
+                _requestedColumn <= nextLineLength ? _requestedColumn : nextLineLength
             );
         }
 

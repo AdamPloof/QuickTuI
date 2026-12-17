@@ -43,6 +43,10 @@ public class ContentWindow : IContentWindow {
 
         int row = 0;
         for (int lineIdx = _origin.Line; lineIdx < (_origin.Line + _height); lineIdx++) {
+            if (lineIdx >= content.LineCount()) {
+                break;
+            }
+
             string line = content.Lines[lineIdx];
             if (_origin.Column >= line.Length) {
                 row++;

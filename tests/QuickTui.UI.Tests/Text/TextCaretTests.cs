@@ -125,38 +125,38 @@ public class TextCaretTests {
     }
 
     [Fact]
-    public void MoveDownAllLines() {
+    public void MoveUpAllLines() {
         TextCaret caret = new(new TextPosition(4, 11));
         TextContent content = new(baseStr);
 
-        caret.MoveDown(content);
+        caret.MoveUp(content);
         Assert.Equal(new TextPosition(3, 11), caret.Position);
 
-        caret.MoveDown(content);
+        caret.MoveUp(content);
         Assert.Equal(new TextPosition(2, 11), caret.Position);
 
-        caret.MoveDown(content);
+        caret.MoveUp(content);
         Assert.Equal(new TextPosition(1, 10), caret.Position);
 
-        caret.MoveDown(content);
+        caret.MoveUp(content);
         Assert.Equal(new TextPosition(0, 11), caret.Position);
     }
 
     [Fact]
-    public void MoveUpAllLines() {
+    public void MoveDownAllLines() {
         TextCaret caret = new(new TextPosition(0, 13));
         TextContent content = new(baseStr);
 
-        caret.MoveUp(content);
+        caret.MoveDown(content);
         Assert.Equal(new TextPosition(1, 10), caret.Position);
 
-        caret.MoveUp(content);
+        caret.MoveDown(content);
         Assert.Equal(new TextPosition(2, 13), caret.Position);
 
-        caret.MoveUp(content);
+        caret.MoveDown(content);
         Assert.Equal(new TextPosition(3, 13), caret.Position);
 
-        caret.MoveUp(content);
+        caret.MoveDown(content);
         Assert.Equal(new TextPosition(4, 11), caret.Position);
     }
 
@@ -242,6 +242,24 @@ public class TextCaretTests {
     }
 
     [Fact]
+    public void MovePreviousWordEmptyLine() {
+        TextCaret caret = new(new TextPosition(1, 0));
+        TextContent content = new("\nhello");
+        caret.MovePreviousWord(content);
+
+        Assert.Equal(new TextPosition(0, 0), caret.Position);
+    }
+
+    [Fact]
+    public void MovePreviousWordMultipleEmptyLine() {
+        TextCaret caret = new(new TextPosition(3, 0));
+        TextContent content = new("first\n\n\nfourth");
+        caret.MovePreviousWord(content);
+
+        Assert.Equal(new TextPosition(0, 0), caret.Position);
+    }
+
+    [Fact]
     public void MoveNextWordFromContentEnd() {
         TextCaret caret = new(new TextPosition(4, 50));
         TextContent content = new(lorem);
@@ -284,6 +302,42 @@ public class TextCaretTests {
         caret.MoveNextWord(content);
 
         Assert.Equal(new TextPosition(3, 5), caret.Position);
+    }
+
+    [Fact]
+    public void MoveNextWordSingleLine() {
+        TextCaret caret = new(new TextPosition(0, 0));
+        TextContent content = new("hello");
+        caret.MoveNextWord(content);
+
+        Assert.Equal(new TextPosition(0, 5), caret.Position);
+    }
+
+    [Fact]
+    public void MoveNextWordEndOfLine() {
+        TextCaret caret = new(new TextPosition(0, 5));
+        TextContent content = new("hello");
+        caret.MoveNextWord(content);
+
+        Assert.Equal(new TextPosition(0, 5), caret.Position);
+    }
+
+    [Fact]
+    public void MoveNextWordEmptyLine() {
+        TextCaret caret = new(new TextPosition(1, 0));
+        TextContent content = new("first line\n\nthird line");
+        caret.MoveNextWord(content);
+
+        Assert.Equal(new TextPosition(2, 5), caret.Position);
+    }
+
+    [Fact]
+    public void MoveNextWordMultipleEmptyLine() {
+        TextCaret caret = new(new TextPosition(1, 0));
+        TextContent content = new("first line\n\n\n\nthird line");
+        caret.MoveNextWord(content);
+
+        Assert.Equal(new TextPosition(4, 5), caret.Position);
     }
 
     [Fact]

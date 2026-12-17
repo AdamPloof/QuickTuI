@@ -3,13 +3,9 @@ using System.Linq;
 using QuickTui.UI;
 using QuickTui.UI.Text;
 
-public class ContentWindowTests {
-    private static Cell[] Cells(params string[] rows) {
-        return rows
-            .SelectMany(row => row.Select(val => new Cell(val)))
-            .ToArray();
-    }
+namespace QuickTui.UI.Tests.Text;
 
+public class ContentWindowBufferTests {
     private static readonly string baseStr = """
         abcdefghijklmnop
         qrstuvwxyz
@@ -18,42 +14,11 @@ public class ContentWindowTests {
         0123456789
         """;
 
-    // Caret Position tests
-
-    [Fact]
-    public void RelativePositionOriginAtStart() {
-        ContentWindow window = new();
-        window.SetDimensions(5, 5);
-        window.SetOrigin(new TextPosition(0, 0));
-        TextCaret absCaret = new TextCaret(new TextPosition(2, 2));
-        TextPosition relPos = window.GetRelativePosition(absCaret);
-
-        Assert.Equal(new TextPosition(2, 2), relPos);
+    private static Cell[] Cells(params string[] rows) {
+        return rows
+            .SelectMany(row => row.Select(val => new Cell(val)))
+            .ToArray();
     }
-
-    [Fact]
-    public void RelativePositionOriginInMiddle() {
-        ContentWindow window = new();
-        window.SetDimensions(5, 5);
-        window.SetOrigin(new TextPosition(1, 2));
-        TextCaret absCaret = new TextCaret(new TextPosition(2, 4));
-        TextPosition relPos = window.GetRelativePosition(absCaret);
-
-        Assert.Equal(new TextPosition(1, 2), relPos);
-    }
-
-    [Fact]
-    public void RelativePositionOriginAtEnd() {
-        ContentWindow window = new();
-        window.SetDimensions(5, 5);
-        window.SetOrigin(new TextPosition(3, 3));
-        TextCaret absCaret = new TextCaret(new TextPosition(7, 6));
-        TextPosition relPos = window.GetRelativePosition(absCaret);
-
-        Assert.Equal(new TextPosition(4, 3), relPos);
-    }
-
-    // Content buffer tests
 
     [Fact]
     public void WindowAtStartFullContent() {
@@ -126,7 +91,89 @@ public class ContentWindowTests {
         Assert.Equal(expected, buffer);
     }
 
-    // Caret move tests
+    [Fact]
+    public void WindowTallerThanContent() {
+        TextContent content = new(baseStr);
+        ContentWindow window = new();
+        window.SetDimensions(16, 7);
+        window.SetOrigin(new TextPosition(0, 0));
+
+        Cell[] buffer = window.ContentBuffer(content);
+        Cell[] expected = Cells(
+            "abcdefghijklmnop",
+            "qrstuvwxyz".PadRight(16),
+            "ABCDEFGHIJKLMNOP",
+            "QRSTUVWXYZ".PadRight(16),
+            "0123456789".PadRight(16),
+            " ".PadRight(16),
+            " ".PadRight(16)
+        );
+
+        Assert.Equal(expected, buffer);
+    }
+
+    [Fact]
+    public void WindowWiderThanContent() {
+        TextContent content = new(baseStr);
+        ContentWindow window = new();
+        window.SetDimensions(20, 5);
+        window.SetOrigin(new TextPosition(0, 0));
+
+        Cell[] buffer = window.ContentBuffer(content);
+        Cell[] expected = Cells(
+            "abcdefghijklmnop".PadRight(20),
+            "qrstuvwxyz".PadRight(20),
+            "ABCDEFGHIJKLMNOP".PadRight(20),
+            "QRSTUVWXYZ".PadRight(20),
+            "0123456789".PadRight(20)
+        );
+
+        Assert.Equal(expected, buffer);
+    }
+}
+
+public class ContentWindowCaretTests {
+    private static readonly string baseStr = """
+        abcdefghijklmnop
+        qrstuvwxyz
+        ABCDEFGHIJKLMNOP
+        QRSTUVWXYZ
+        0123456789
+        """;
+
+    [Fact]
+    public void RelativePositionOriginAtStart() {
+        ContentWindow window = new();
+        window.SetDimensions(5, 5);
+        window.SetOrigin(new TextPosition(0, 0));
+        TextCaret absCaret = new TextCaret(new TextPosition(2, 2));
+        TextPosition relPos = window.GetRelativePosition(absCaret);
+
+        Assert.Equal(new TextPosition(2, 2), relPos);
+    }
+
+    [Fact]
+    public void RelativePositionOriginInMiddle() {
+        ContentWindow window = new();
+        window.SetDimensions(5, 5);
+        window.SetOrigin(new TextPosition(1, 2));
+        TextCaret absCaret = new TextCaret(new TextPosition(2, 4));
+        TextPosition relPos = window.GetRelativePosition(absCaret);
+
+        Assert.Equal(new TextPosition(1, 2), relPos);
+    }
+
+    [Fact]
+    public void RelativePositionOriginAtEnd() {
+        ContentWindow window = new();
+        window.SetDimensions(5, 5);
+        window.SetOrigin(new TextPosition(3, 3));
+        TextCaret absCaret = new TextCaret(new TextPosition(7, 6));
+        TextPosition relPos = window.GetRelativePosition(absCaret);
+
+        Assert.Equal(new TextPosition(4, 3), relPos);
+    }
+
     [Fact]
     public void CaretMoveHorizontalWindowDoesNotMove() {
         TextContent content = new(baseStr);
@@ -252,7 +299,7 @@ public class ContentWindowTests {
         Assert.Equal(new TextPosition(0, 0), window.GetRelativePosition(caret));
         Assert.Equal(expectedBuffer, window.ContentBuffer(content));
     }
-    
+
     [Fact]
     public void CaretMoveDownMultipleLines() {
         TextContent content = new(baseStr);
@@ -444,8 +491,17 @@ public class ContentWindowTests {
         Assert.Equal(expectedPosition, window.GetRelativePosition(caret));
         Assert.Equal(expectedBuffer, window.ContentBuffer(content));
     }
+}
 
-    // Resize tests
+public class ContentWindowResizeTests {
+    private static readonly string baseStr = """
+        abcdefghijklmnop
+        qrstuvwxyz
+        ABCDEFGHIJKLMNOP
+        QRSTUVWXYZ
+        0123456789
+        """;
+
     [Fact]
     public void ResizeWindowSmallerCaretStillVisible() {
         TextContent content = new(baseStr);
